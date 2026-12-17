@@ -1,5 +1,7 @@
 import type { TSESTree } from '@typescript-eslint/types';
 
+import fs from 'node:fs';
+
 import { parseAndGenerateServices } from '../../src/index.js';
 import { nativeBackendName } from '../test-utils/nativeBackend.js';
 import { isolateNativeBackend, nativePath } from './nativeTestUtils';
@@ -32,7 +34,34 @@ function totalType(runExternalCode: boolean) {
     .typeToString(services.getTypeAtLocation(variable.declarations[0].id));
 }
 
+function programFor(fileName: string) {
+  const filePath = nativePath(fixtures, fileName);
+  const { services } = parseAndGenerateServices(
+    fs.readFileSync(filePath, 'utf8'),
+    {
+      filePath,
+      projectService: {
+        EXPERIMENTAL_backend: {
+          runExternalCode: true,
+          type: nativeBackendName,
+        },
+      },
+      tsconfigRootDir: fixtures,
+    },
+  );
+  assert.isNotNull(services.program);
+
+  return services.program;
+}
+
 describe('native content mappers', () => {
+  it('keeps the program when a mapped file has the text that is on disk', () => {
+    const program = programFor('file.ts');
+
+    // A failed `toBe` prints the program, which throws on its unsupported members.
+    expect(programFor('component.vue') === program).toBe(true);
+  });
+
   it('resolves types from a mapped file when runExternalCode is true', () => {
     const type = totalType(true);
 

@@ -161,7 +161,7 @@ export function createNativeProjectService(
     compilerPath: string,
     code: string,
   ) {
-    return context.sourceFile.text === code
+    return context.sourceFile.originalText === code
       ? context
       : contextFor(
           replaceSnapshot({
